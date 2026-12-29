@@ -1,0 +1,18 @@
+#!/bin/bash
+
+set -e -o pipefail
+
+: "${EP_RUN:?}" "${GROCY_HOME:?}" "${GROCY_DATA:?}"
+
+# Configure: grocy
+if [[ ! -e "${EP_RUN}" ]] ; then
+	log "Configuring $(basename "${0}") for first run ..."
+
+	if [[ ! -e "${GROCY_DATA}/config.php" ]] ; then
+		log "Initializing: ${GROCY_DATA}/config.php ..."
+		install --mode=0640 "${GROCY_HOME}/config-dist.php" "${GROCY_DATA}/config.php"
+	fi
+
+	mkdir --parents "${GROCY_DATA}/plugins" "${GROCY_DATA}/viewcache"
+	chown --recursive --no-dereference www-data:www-data "${GROCY_DATA}"
+fi

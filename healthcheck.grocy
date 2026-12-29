@@ -1,0 +1,14 @@
+#!/bin/bash
+
+set -e -o pipefail
+
+# HTTP requests to Grocy can invalidate the view cache when the hostname changes.
+log "Checking if Grocy is healthy ..."
+runuser --user www-data -- php -r '
+	define("GROCY_DATAPATH", getenv("GROCY_DATA"));
+	require getenv("GROCY_HOME") . "/helpers/PrerequisiteChecker.php";
+	(new Grocy\Helpers\PrerequisiteChecker())->checkRequirements();
+	if (!is_writable(GROCY_DATAPATH) || !is_writable(GROCY_DATAPATH . "/viewcache")) {
+		exit(1);
+	}
+'

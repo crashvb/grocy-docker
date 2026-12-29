@@ -1,0 +1,36 @@
+#!/bin/bash
+
+docker-apt-install shunit2 || exit 1
+
+function oneTimeSetUp()
+{
+	/usr/bin/supervisord --configuration=/etc/supervisor/supervisord.conf &
+	supervisor_pid=${!}
+	curl --silent --max-time 5 --retry 5 --retry-connrefused --retry-delay 1 \
+		--output /dev/null https://localhost/robots.txt
+}
+
+function oneTimeTearDown()
+{
+	[[ -n "${supervisor_pid}" ]] || return 0
+	kill "${supervisor_pid}"
+	wait "${supervisor_pid}"
+}
+
+function testLogin()
+{
+	local response
+	response="$(curl --fail --silent --show-error --location --max-time 15 https://localhost/login)"
+	assertContains "Render Grocy login" "${response}" 'id="login-form"'
+	assertTrue "Initialize SQLite" "[ -s '${GROCY_DATA:?}/grocy.db' ]"
+}
+
+function testFrontendDependencies()
+{
+	curl --fail --silent --show-error --max-time 5 --output /dev/null \
+		https://localhost/packages/bootstrap/dist/css/bootstrap.min.css
+	assertEquals "Serve Bootstrap" 0 "${?}"
+}
+
+# shellcheck disable=SC1091
+source /usr/bin/shunit2
